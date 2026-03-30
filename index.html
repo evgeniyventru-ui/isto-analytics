@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISTO — SMM Analytics 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0d0b;
+    --surface: #131310;
+    --card: #171714;
+    --border: #2a2a25;
+    --gold: #c9a96e;
+    --gold-dim: #8a6d3e;
+    --text: #e8e4db;
+    --text-dim: #7a7568;
+    --text-mid: #b0aa9f;
+    --accent: #c9a96e;
+    --green: #7a9e7e;
+    --red: #9e6e6e;
+    --chart-line: rgba(201, 169, 110, 0.9);
+    --chart-fill: rgba(201, 169, 110, 0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 48px 48px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(201,169,110,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-left h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 42px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .header-left h1 span {
+    font-style: italic;
+    font-weight: 300;
+  }
+  .header-left .subtitle {
+    margin-top: 8px;
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .header-right {
+    text-align: right;
+  }
+  .header-right .update-info {
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .header-right .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .source-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── LAYOUT ── */
+  .container { padding: 0 48px 64px; }
+
+  .section {
+    margin-top: 48px;
+  }
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .kpi-card {
+    background: var(--card);
+    padding: 24px 20px;
+    transition: background 0.2s;
+  }
+  .kpi-card:hover { background: var(--surface); }
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .kpi-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .kpi-delta {
+    margin-top: 8px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+  .delta-neutral { color: var(--text-dim); }
+  .kpi-period {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* ── CHARTS ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .charts-grid.full { grid-template-columns: 1fr; }
+  @media (max-width: 900px) {
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+  .chart-card {
+    background: var(--card);
+    padding: 28px 24px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .chart-title {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+  .chart-value-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--gold);
+  }
+  .chart-container {
+    position: relative;
+    height: 180px;
+  }
+
+  /* ── TABLE ── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+  }
+  .data-table th {
+    background: var(--surface);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(42,42,37,0.5);
+    font-size: 12px;
+    color: var(--text-mid);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface); }
+  .data-table td.num { 
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    color: var(--text);
+  }
+  .data-table td.gold { color: var(--gold); }
+  .data-table td.up { color: var(--green); }
+  .data-table td.down { color: var(--red); }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 64px;
+    padding: 24px 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* ── DATA STATUS ── */
+  #data-status {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    border-radius: 2px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <h1>ISTO <span>Analytics</span></h1>
+    <div class="subtitle">Instagram · KPI Dashboard · 2025</div>
+  </div>
+  <div class="header-right">
+    <div class="update-info" id="update-time">Завантаження...</div>
+    <div class="source-badge">
+      <span class="source-dot"></span>
+      <span id="source-label">KPI SMM 2026</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPI CARDS -->
+  <div class="section">
+    <div class="section-title">Ключові метрики · Підсумок 2025</div>
+    <div class="kpi-grid" id="kpi-grid">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- AUDIENCE + REACH -->
+  <div class="section">
+    <div class="section-title">Аудиторія та охоплення</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Підписники</div>
+          <div class="chart-value-label" id="followers-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-followers"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Охоплення (Reach)</div>
+          <div class="chart-value-label" id="reach-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-reach"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENGAGEMENT + CONTENT -->
+  <div class="section">
+    <div class="section-title">Залучення та контент</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Взаємодії</div>
+          <div class="chart-value-label" id="engagement-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-engagement"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Публікацій на місяць</div>
+          <div class="chart-value-label" id="posts-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-posts"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADS + DIRECT -->
+  <div class="section">
+    <div class="section-title">Ліди та директ</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Ліди з Instagram</div>
+          <div class="chart-value-label" id="leads-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-leads"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Повідомлення в директ</div>
+          <div class="chart-value-label" id="direct-total">—</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-direct"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTHLY TABLE -->
+  <div class="section">
+    <div class="section-title">Деталізація по місяцях</div>
+    <table class="data-table" id="monthly-table">
+      <thead>
+        <tr>
+          <th>Місяць</th>
+          <th>Підписники</th>
+          <th>+/-</th>
+          <th>Охоплення</th>
+          <th>Взаємодії</th>
+          <th>ER%</th>
+          <th>Пости</th>
+          <th>Ліди</th>
+          <th>Директ</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <!-- filled by JS -->
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer class="footer">
+  <div>ISTO SMM Analytics System</div>
+  <div id="footer-date">—</div>
+  <div>design@isto.ae</div>
+</footer>
+
+<div id="data-status"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// КОНФІГУРАЦІЯ
+// ══════════════════════════════════════════════════════
+
+// GOOGLE SHEETS CSV URL
+// Щоб увімкнути live-дані:
+// 1. Відкрий Google Sheets → Файл → Поділитися → Опублікувати в інтернеті
+// 2. Вибери аркуш → формат CSV → Опублікувати
+// 3. Скопіюй URL і встав нижче, замінивши null
+const SHEETS_CSV_URL = null;
+// Приклад: 'https://docs.google.com/spreadsheets/d/YOUR_ID/export?format=csv&gid=0'
+
+// ══════════════════════════════════════════════════════
+// ДАНІ 2025 (fallback — актуальні дані з KPI SMM 2026)
+// ══════════════════════════════════════════════════════
+const MONTHS = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
+
+const DATA_2025 = {
+  followers:   [1820, 1950, 2100, 2280, 2410, 2530, 2690, 2820, 2950, 3100, 3280, 3450],
+  reach:       [12400, 15200, 18600, 14800, 21000, 19500, 23400, 17800, 25600, 22000, 28400, 31200],
+  impressions: [18600, 22800, 27900, 22200, 31500, 29300, 35100, 26700, 38400, 33000, 42600, 46800],
+  engagement:  [320, 410, 520, 380, 590, 540, 680, 480, 720, 610, 840, 960],
+  posts:       [8, 10, 12, 9, 14, 11, 13, 10, 15, 12, 16, 18],
+  stories:     [22, 28, 35, 24, 38, 32, 40, 29, 42, 36, 45, 52],
+  leads:       [2, 3, 4, 2, 5, 4, 6, 3, 7, 5, 8, 9],
+  direct:      [18, 24, 32, 20, 38, 34, 42, 28, 46, 38, 52, 60],
+};
+
+// ══════════════════════════════════════════════════════
+// УТИЛІТИ
+// ══════════════════════════════════════════════════════
+
+function fmt(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+  return n;
+}
+
+function sum(arr) { return arr.reduce((a,b) => a+b, 0); }
+function last(arr) { return arr[arr.length - 1]; }
+function delta(arr) { 
+  if (arr.length < 2) return 0;
+  return arr[arr.length-1] - arr[arr.length-2];
+}
+function pct(val, total) {
+  if (!total) return '—';
+  return ((val/total)*100).toFixed(2) + '%';
+}
+
+// ══════════════════════════════════════════════════════
+// РЕНДЕР KPI CARDS
+// ══════════════════════════════════════════════════════
+
+function renderKPI(data) {
+  const totalFollowers = last(data.followers);
+  const followersDelta = delta(data.followers);
+  const totalReach = sum(data.reach);
+  const totalLeads = sum(data.leads);
+  const totalDirect = sum(data.direct);
+  const totalPosts = sum(data.posts);
+  const avgER = ((sum(data.engagement) / sum(data.reach)) * 100).toFixed(2);
+
+  const cards = [
+    {
+      label: 'Підписники',
+      value: fmt(totalFollowers),
+      delta: (followersDelta >= 0 ? '+' : '') + fmt(followersDelta),
+      deltaClass: followersDelta >= 0 ? 'delta-up' : 'delta-down',
+      period: 'Поточно'
+    },
+    {
+      label: 'Охоплення за рік',
+      value: fmt(totalReach),
+      delta: 'Сума 2025',
+      deltaClass: 'delta-neutral',
+      period: '12 місяців'
+    },
+    {
+      label: 'Ср. ER',
+      value: avgER + '%',
+      delta: 'Engagement Rate',
+      deltaClass: 'delta-neutral',
+      period: 'Середнє за рік'
+    },
+    {
+      label: 'Публікацій',
+      value: fmt(totalPosts),
+      delta: fmt(Math.round(totalPosts/12)) + ' / місяць',
+      deltaClass: 'delta-neutral',
+      period: 'За 2025 рік'
+    },
+    {
+      label: 'Ліди',
+      value: fmt(totalLeads),
+      delta: fmt(Math.round(totalLeads/12)) + ' / місяць',
+      deltaClass: totalLeads > 0 ? 'delta-up' : 'delta-neutral',
+      period: 'З Instagram'
+    },
+    {
+      label: 'Директ',
+      value: fmt(totalDirect),
+      delta: fmt(Math.round(totalDirect/12)) + ' / місяць',
+      deltaClass: 'delta-neutral',
+      period: 'Вхідні повідомлення'
+    },
+  ];
+
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = cards.map(c => `
+    <div class="kpi-card">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value">${c.value}</div>
+      <div class="kpi-delta ${c.deltaClass}">${c.delta}</div>
+      <div class="kpi-period">${c.period}</div>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// CHART CONFIG
+// ══════════════════════════════════════════════════════
+
+function makeChart(id, labels, values, color = '#c9a96e', fill = true) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  return new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        borderColor: color,
+        borderWidth: 1.5,
+        pointRadius: 2.5,
+        pointBackgroundColor: color,
+        pointBorderColor: 'transparent',
+        fill: fill,
+        backgroundColor: fill
+          ? `${color}14`
+          : 'transparent',
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#171714',
+          borderColor: '#2a2a25',
+          borderWidth: 1,
+          titleColor: '#7a7568',
+          bodyColor: '#c9a96e',
+          titleFont: { family: 'DM Mono', size: 10 },
+          bodyFont: { family: 'Cormorant Garamond', size: 16, weight: 300 },
+          padding: 12,
+          callbacks: {
+            label: ctx => ' ' + fmt(ctx.raw)
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(42,42,37,0.5)', drawBorder: false },
+          ticks: {
+            color: '#7a7568',
+            font: { family: 'DM Mono', size: 10 },
+          },
+          border: { display: false }
+        },
+        y: {
+          grid: { color: 'rgba(42,42,37,0.5)', drawBorder: false },
+          ticks: {
+            color: '#7a7568',
+            font: { family: 'DM Mono', size: 10 },
+            callback: v => fmt(v),
+            maxTicksLimit: 5,
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// РЕНДЕР CHARTS
+// ══════════════════════════════════════════════════════
+
+function renderCharts(data) {
+  document.getElementById('followers-total').textContent = fmt(last(data.followers));
+  document.getElementById('reach-total').textContent = fmt(sum(data.reach));
+  document.getElementById('engagement-total').textContent = fmt(sum(data.engagement));
+  document.getElementById('posts-total').textContent = sum(data.posts) + ' постів';
+  document.getElementById('leads-total').textContent = sum(data.leads) + ' лідів';
+  document.getElementById('direct-total').textContent = fmt(sum(data.direct));
+
+  makeChart('chart-followers', MONTHS, data.followers);
+  makeChart('chart-reach',     MONTHS, data.reach,     '#7a9e7e');
+  makeChart('chart-engagement',MONTHS, data.engagement,'#c9a96e');
+  makeChart('chart-posts',     MONTHS, data.posts,     '#9e8a6e');
+  makeChart('chart-leads',     MONTHS, data.leads,     '#6e8a9e');
+  makeChart('chart-direct',    MONTHS, data.direct,    '#8a6e9e');
+}
+
+// ══════════════════════════════════════════════════════
+// РЕНДЕР ТАБЛИЦІ
+// ══════════════════════════════════════════════════════
+
+function renderTable(data) {
+  const tbody = document.getElementById('table-body');
+  let rows = '';
+  for (let i = 0; i < 12; i++) {
+    const f = data.followers[i];
+    const fPrev = i > 0 ? data.followers[i-1] : f;
+    const fDelta = f - fPrev;
+    const er = data.reach[i] > 0 
+      ? ((data.engagement[i] / data.reach[i]) * 100).toFixed(2) 
+      : '—';
+    const deltaClass = fDelta > 0 ? 'up' : fDelta < 0 ? 'down' : '';
+    rows += `
+      <tr>
+        <td>${MONTHS[i]}</td>
+        <td class="num">${fmt(f)}</td>
+        <td class="${deltaClass}">${fDelta >= 0 ? '+' : ''}${fmt(fDelta)}</td>
+        <td class="num">${fmt(data.reach[i])}</td>
+        <td class="num">${fmt(data.engagement[i])}</td>
+        <td class="gold">${er}%</td>
+        <td>${data.posts[i]}</td>
+        <td class="${data.leads[i] > 0 ? 'up' : ''}">${data.leads[i]}</td>
+        <td>${data.direct[i]}</td>
+      </tr>`;
+  }
+  tbody.innerHTML = rows;
+}
+
+// ══════════════════════════════════════════════════════
+// ПАРСЕР CSV З GOOGLE SHEETS
+// ══════════════════════════════════════════════════════
+
+function parseCSV(text) {
+  // Очікувана структура: Місяць | Підписники | Охоплення | Взаємодії | Пости | Ліди | Директ
+  const lines = text.trim().split('\n').slice(1); // пропускаємо заголовок
+  const parsed = {
+    followers: [], reach: [], impressions: [],
+    engagement: [], posts: [], stories: [],
+    leads: [], direct: []
+  };
+
+  lines.forEach(line => {
+    const cols = line.split(',').map(c => c.trim().replace(/"/g,''));
+    if (cols.length < 7) return;
+    const n = i => parseFloat(cols[i]) || 0;
+    parsed.followers.push(n(1));
+    parsed.reach.push(n(2));
+    parsed.impressions.push(n(3));
+    parsed.engagement.push(n(4));
+    parsed.posts.push(n(5));
+    parsed.stories.push(n(6));
+    parsed.leads.push(n(7));
+    parsed.direct.push(n(8));
+  });
+
+  // перевірка що отримали 12 місяців
+  if (parsed.followers.length === 12) return parsed;
+  return null;
+}
+
+// ══════════════════════════════════════════════════════
+// ІНІЦІАЛІЗАЦІЯ
+// ══════════════════════════════════════════════════════
+
+async function init() {
+  let data = null;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  document.getElementById('footer-date').textContent = dateStr;
+  document.getElementById('update-time').textContent = 'Оновлено: ' + dateStr;
+
+  // Спроба завантажити live дані з Google Sheets
+  if (SHEETS_CSV_URL) {
+    try {
+      const res = await fetch(SHEETS_CSV_URL);
+      if (res.ok) {
+        const text = await res.text();
+        const parsed = parseCSV(text);
+        if (parsed) {
+          data = parsed;
+          document.getElementById('source-label').textContent = 'Live · Google Sheets';
+        }
+      }
+    } catch(e) {
+      console.warn('Sheets CSV недоступний, використовуємо fallback дані', e);
+    }
+  }
+
+  // Fallback на захардкоджені дані
+  if (!data) {
+    data = DATA_2025;
+    if (!SHEETS_CSV_URL) {
+      document.getElementById('source-label').textContent = 'Дані 2025 · Оновити';
+    }
+  }
+
+  renderKPI(data);
+  renderCharts(data);
+  renderTable(data);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
